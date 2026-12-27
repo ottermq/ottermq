@@ -84,6 +84,7 @@ type BasicProperties struct {
 	Headers         map[string]any // table
 	DeliveryMode    DeliveryMode   // from octet: (1=non-persistent, 2=persistent)
 	Priority        uint8          // octet
+	PrioritySet     bool           // distinguishes an explicit zero from an omitted priority
 	CorrelationID   string         // shortstr
 	ReplyTo         string         // shortstr
 	Expiration      string         // shortstr
@@ -293,7 +294,7 @@ func (props *BasicProperties) encodeBasicProperties() ([]byte, uint16, error) {
 			return nil, 0, err
 		}
 	}
-	if props.Priority != 0 {
+	if props.PrioritySet || props.Priority != 0 {
 		flags |= (1 << 11)
 		if err := EncodeOctet(&buf, props.Priority); err != nil {
 			return nil, 0, err

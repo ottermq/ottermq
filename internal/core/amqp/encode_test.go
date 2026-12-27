@@ -75,6 +75,32 @@ func TestEncodeTableRejectsLongFieldNames(t *testing.T) {
 	}
 }
 
+func TestPriorityPropertyRoundTrip(t *testing.T) {
+	for _, tt := range []struct {
+		name  string
+		flags uint16
+		data  []byte
+	}{
+		{"omitted", 0, nil},
+		{"explicit zero", 1 << 11, []byte{0}},
+		{"nonzero", 1 << 11, []byte{5}},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			props, err := createContentPropertiesTable(decodeBasicHeaderFlags(tt.flags), bytes.NewReader(tt.data))
+			if err != nil {
+				t.Fatal(err)
+			}
+			data, flags, err := props.encodeBasicProperties()
+			if err != nil {
+				t.Fatal(err)
+			}
+			if flags != tt.flags || !bytes.Equal(data, tt.data) {
+				t.Errorf("got flags %#04x and data %v, want %#04x and %v", flags, data, tt.flags, tt.data)
+			}
+		})
+	}
+}
+
 func TestEncodeBasicPropertiesRejectsLongShortStr(t *testing.T) {
 	long := strings.Repeat("x", 256)
 	for _, tt := range []struct {

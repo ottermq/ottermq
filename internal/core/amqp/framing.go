@@ -56,6 +56,7 @@ func createContentPropertiesTable(flags []string, buf *bytes.Reader) (*BasicProp
 				return nil, fmt.Errorf("priority must be between 0 and 9")
 			}
 			props.Priority = priority
+			props.PrioritySet = true
 
 		case "correlationID": // shortstr
 			correlationID, err := DecodeShortStr(buf)
