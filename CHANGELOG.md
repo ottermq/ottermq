@@ -76,6 +76,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- AMQP messages published with `priority=0` now keep that property on delivery and
+  after a broker restart. Messages sent without a priority still omit it (#191).
 - `queue.declare-ok` always reported 0 consumers, for a new queue and for a redeclare (passive
   or not) of a queue with consumers. It now reports the queue's active consumer count, as
   RabbitMQ does, so a passive declare shows whether anything consumes from the queue (#335,

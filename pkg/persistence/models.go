@@ -7,6 +7,7 @@ type MessageProperties struct {
 	Headers         map[string]any `json:"headers,omitempty"`
 	DeliveryMode    uint8          `json:"delivery_mode,omitempty"`
 	Priority        uint8          `json:"priority,omitempty"`
+	PrioritySet     bool           `json:"priority_set,omitempty"`
 	CorrelationID   string         `json:"correlation_id,omitempty"`
 	ReplyTo         string         `json:"reply_to,omitempty"`
 	Expiration      string         `json:"expiration,omitempty"`

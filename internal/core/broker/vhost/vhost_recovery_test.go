@@ -39,6 +39,36 @@ func persistedQueueWithMessages(t *testing.T, vhostName, queueName string, n int
 	return p
 }
 
+func TestPersistedMessagePriority(t *testing.T) {
+	for _, tt := range []struct {
+		name  string
+		props amqp.BasicProperties
+	}{
+		{"omitted", amqp.BasicProperties{}},
+		{"explicit zero", amqp.BasicProperties{PrioritySet: true}},
+		{"nonzero without a presence flag", amqp.BasicProperties{Priority: 5}},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			p := persistedQueueWithMessages(t, "v", "q", 0)
+			tt.props.DeliveryMode = amqp.PERSISTENT
+			if err := p.SaveMessage("v", "q", "m", []byte("x"), convertToPersistedProperties(tt.props)); err != nil {
+				t.Fatal(err)
+			}
+			messages, err := p.LoadMessages("v", "q")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(messages) != 1 {
+				t.Fatalf("got %d messages, want 1", len(messages))
+			}
+			got := FromPersistence(messages[0]).Properties
+			if got.Priority != tt.props.Priority || got.PrioritySet != tt.props.PrioritySet {
+				t.Errorf("got priority %d (set %t), want %d (set %t)", got.Priority, got.PrioritySet, tt.props.Priority, tt.props.PrioritySet)
+			}
+		})
+	}
+}
+
 // Regression test for #233: recovering a queue with persisted messages must
 // not dereference a nil collector when none was passed in.
 func TestNewVhost_RecoversPersistedMessagesWithoutCollector(t *testing.T) {
