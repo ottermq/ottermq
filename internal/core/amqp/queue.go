@@ -158,7 +158,7 @@ func parseQueueDeclareFrame(payload []byte) (*RequestMethodMessage, error) {
 	noWait := flags["noWait"]
 
 	var arguments map[string]any
-	if buf.Len() > 4 {
+	if buf.Len() >= 4 {
 
 		argumentsStr, err := DecodeLongStr(buf)
 		if err != nil {
@@ -218,7 +218,7 @@ func parseQueueBindFrame(payload []byte) (*RequestMethodMessage, error) {
 	flags := DecodeFlags(octet, []string{"noWait"}, true)
 	noWait := flags["noWait"]
 	arguments := make(map[string]any)
-	if buf.Len() > 4 {
+	if buf.Len() >= 4 {
 		argumentsStr, _ := DecodeLongStr(buf)
 		arguments, err = DecodeTable([]byte(argumentsStr))
 		if err != nil {
@@ -275,7 +275,7 @@ func parseQueueUnbindFrame(payload []byte) (any, error) {
 		return nil, fmt.Errorf("failed to decode routing key: %v", err)
 	}
 	arguments := make(map[string]any)
-	if buf.Len() > 4 {
+	if buf.Len() >= 4 {
 		argumentsStr, _ := DecodeLongStr(buf)
 		arguments, err = DecodeTable([]byte(argumentsStr))
 		if err != nil {
