@@ -195,8 +195,8 @@ func (vh *VHost) CreateExchange(name string, typ ExchangeType, props *ExchangePr
 }
 
 func equalArgs(a, b map[string]any) bool {
-	// Quick path
-	if a == nil && b == nil {
+	// Quick path: no arguments and an empty table are the same declaration
+	if len(a) == 0 && len(b) == 0 {
 		return true
 	}
 	ab, err1 := json.Marshal(a)

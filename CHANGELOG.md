@@ -76,6 +76,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- An empty arguments table in `queue.declare`, `queue.bind` and `queue.unbind` was skipped by an
+  off-by-one length check, and a queue declared with no arguments no longer differs from one
+  declared with an empty table, so redeclaring one as the other no longer fails with 406
+  PRECONDITION_FAILED (#183).
 - `queue.declare-ok` always reported 0 consumers, for a new queue and for a redeclare (passive
   or not) of a queue with consumers. It now reports the queue's active consumer count, as
   RabbitMQ does, so a passive declare shows whether anything consumes from the queue (#335,
