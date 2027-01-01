@@ -3,7 +3,9 @@ package vhost
 import (
 	"net"
 	"testing"
+	"time"
 
+	"github.com/ottermq/ottermq/internal/core/amqp"
 	"github.com/ottermq/ottermq/internal/testutil"
 )
 
@@ -428,5 +430,107 @@ func TestHandleBasicRecover_RequeueFalse_BasicGet(t *testing.T) {
 	// Verify message marked as redelivered
 	if !vh.ShouldRedeliver("msg1") {
 		t.Error("msg1 should be marked for redelivery")
+	}
+}
+
+func TestRequeueMessage_TTLExpiration(t *testing.T) {
+	tests := []struct {
+		name            string
+		queueTTL        int64
+		age             time.Duration
+		withDLX         bool
+		wantSourceLen   int
+		wantDLQLen      int
+		wantRedelivered bool
+	}{
+		{
+			name:            "expired message with DLX is dead-lettered and not requeued",
+			queueTTL:        100,
+			age:             -time.Hour,
+			withDLX:         true,
+			wantSourceLen:   0,
+			wantDLQLen:      1,
+			wantRedelivered: false,
+		},
+		{
+			name:            "expired message without DLX is discarded and not requeued",
+			queueTTL:        100,
+			age:             -time.Hour,
+			withDLX:         false,
+			wantSourceLen:   0,
+			wantDLQLen:      0,
+			wantRedelivered: false,
+		},
+		{
+			name:            "unexpired message is requeued",
+			queueTTL:        60000,
+			age:             -time.Millisecond,
+			withDLX:         true,
+			wantSourceLen:   1,
+			wantDLQLen:      0,
+			wantRedelivered: true,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			vh := setupTestVHost()
+			vh.ActiveExtensions["ttl"] = true
+			vh.TTLManager = &DefaultTTLManager{vh: vh}
+			connID := newTestConsumerConnID()
+
+			if tt.withDLX {
+				if err := vh.CreateExchange("dlx", "direct", nil); err != nil {
+					t.Fatalf("CreateExchange failed: %v", err)
+				}
+				if _, err := vh.CreateQueue("dlq", nil, connID); err != nil {
+					t.Fatalf("CreateQueue dlq failed: %v", err)
+				}
+				if err := vh.BindQueue("dlx", "dlq", "dead", nil, connID); err != nil {
+					t.Fatalf("BindQueue failed: %v", err)
+				}
+			}
+
+			props := NewQueueProperties()
+			props.Arguments = map[string]any{
+				"x-message-ttl": tt.queueTTL,
+			}
+			if tt.withDLX {
+				props.Arguments["x-dead-letter-exchange"] = "dlx"
+				props.Arguments["x-dead-letter-routing-key"] = "dead"
+			}
+			q, err := vh.CreateQueue("q1", props, connID)
+			if err != nil {
+				t.Fatalf("CreateQueue failed: %v", err)
+			}
+
+			msg := Message{
+				ID:         "msg1",
+				Body:       []byte("test"),
+				EnqueuedAt: time.Now().Add(tt.age),
+				Properties: amqp.BasicProperties{
+					Headers: make(map[string]any),
+				},
+			}
+			vh.requeueMessage(&DeliveryRecord{
+				DeliveryTag: 1,
+				QueueName:   "q1",
+				Message:     msg,
+			})
+
+			dlqLen := 0
+			if tt.withDLX {
+				dlqLen = vh.Queues["dlq"].Len()
+			}
+			if got := q.Len(); got != tt.wantSourceLen {
+				t.Errorf("source queue length = %d, want %d", got, tt.wantSourceLen)
+			}
+			if dlqLen != tt.wantDLQLen {
+				t.Errorf("dead-letter queue length = %d, want %d", dlqLen, tt.wantDLQLen)
+			}
+			if got := vh.ShouldRedeliver(msg.ID); got != tt.wantRedelivered {
+				t.Errorf("redelivered mark = %v, want %v", got, tt.wantRedelivered)
+			}
+		})
 	}
 }

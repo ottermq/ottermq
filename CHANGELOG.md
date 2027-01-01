@@ -76,6 +76,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Requeuing a message whose TTL expired after the initial check in `basic.recover` dead-lettered
+  or discarded it and still pushed it back onto the original queue. `requeueMessage` now stops
+  when TTL expiration has already handled the message (#229).
 - `queue.declare-ok` always reported 0 consumers, for a new queue and for a redeclare (passive
   or not) of a queue with consumers. It now reports the queue's active consumer count, as
   RabbitMQ does, so a passive declare shows whether anything consumes from the queue (#335,

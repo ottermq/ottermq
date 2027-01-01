@@ -81,7 +81,9 @@ func (vh *VHost) requeueMessage(record *DeliveryRecord) {
 	queue := vh.Queues[record.QueueName]
 	vh.mu.Unlock()
 	if queue != nil {
-		vh.handleTTLExpiration(record.Message, queue)
+		if vh.handleTTLExpiration(record.Message, queue) {
+			return
+		}
 		vh.markAsRedelivered(record.Message.ID)
 		queue.Push(record.Message)
 		vh.collector.RecordQueueRequeue(queue.Name)
